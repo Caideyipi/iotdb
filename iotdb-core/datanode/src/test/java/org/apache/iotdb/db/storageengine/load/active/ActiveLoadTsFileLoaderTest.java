@@ -182,16 +182,31 @@ public class ActiveLoadTsFileLoaderTest {
   }
 
   @Test
-  public void testLinkOrCopyFailureFilePreservesArchiveAfterSourceDeletion() throws Exception {
+  public void testCopyFailureFilePreservesArchiveAfterSourceDeletion() throws Exception {
     final File source = new File(tempDir, "source.tsfile");
     final File archived = new File(tempDir, "archived.tsfile");
     final byte[] contents = new byte[] {1, 2, 3};
     Files.write(source.toPath(), contents);
 
-    ActiveLoadTsFileLoader.linkOrCopyFile(source.toPath(), archived.toPath());
+    ActiveLoadTsFileLoader.copyFailureFile(source.toPath(), archived.toPath());
     Files.delete(source.toPath());
 
     Assert.assertArrayEquals(contents, Files.readAllBytes(archived.toPath()));
+  }
+
+  @Test
+  public void testCopyFailureFileRemainsIndependentWhenSourceChanges() throws Exception {
+    final File source = new File(tempDir, "source.tsfile");
+    final File archived = new File(tempDir, "archived.tsfile");
+    final byte[] originalContents = new byte[] {1, 2, 3};
+    final byte[] replacementContents = new byte[] {4, 5, 6};
+    Files.write(source.toPath(), originalContents);
+
+    ActiveLoadTsFileLoader.copyFailureFile(source.toPath(), archived.toPath());
+    Files.write(source.toPath(), replacementContents);
+
+    Assert.assertArrayEquals(originalContents, Files.readAllBytes(archived.toPath()));
+    Assert.assertNotEquals(-1L, Files.mismatch(source.toPath(), archived.toPath()));
   }
 
   @Test

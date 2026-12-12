@@ -466,7 +466,7 @@ public class ActiveLoadTsFileLoader {
         if (!sourceFile.exists()) {
           continue;
         }
-        linkOrCopyFile(
+        copyFailureFile(
             sourceFile.toPath(), new File(stagingDirectory, sourceFile.getName()).toPath());
       }
       writeFailureInfo(new File(stagingDirectory, failureInfoFileName), entry, true);
@@ -522,18 +522,9 @@ public class ActiveLoadTsFileLoader {
         failDirectory, newestGroup, this::invalidateFailedFileIndexForGroup);
   }
 
-  public static void linkOrCopyFile(final Path sourcePath, final Path destinationPath)
+  public static void copyFailureFile(final Path sourcePath, final Path destinationPath)
       throws IOException {
-    try {
-      Files.createLink(destinationPath, sourcePath);
-    } catch (final IOException | UnsupportedOperationException linkException) {
-      try {
-        Files.copy(sourcePath, destinationPath, StandardCopyOption.COPY_ATTRIBUTES);
-      } catch (final IOException copyException) {
-        copyException.addSuppressed(linkException);
-        throw copyException;
-      }
-    }
+    Files.copy(sourcePath, destinationPath, StandardCopyOption.COPY_ATTRIBUTES);
   }
 
   private static synchronized boolean enforceFailureDirectoryMaxSize(
